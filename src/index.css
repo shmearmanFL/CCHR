@@ -1,0 +1,8 @@
+@tailwind base;
+@tailwind components;
+@tailwind utilities;
+```[span_2](start_span)[span_2](end_span)
+
+### Quick Check
+* **Path:** Make sure the file is saved as lowercase `src/index.css`[span_3](start_span)[span_3](end_span)[span_4](start_span)[span_4](end_span).
+* **Verify:** After committing, `index.css` appears inside `src/` on `main` alongside `App.jsx` and `main.jsx`[span_5](start_span)[span_5](end_span)[span_6](start_span)[span_6](end_span)[span_7](start_span)[span_7](end_span)[span_8](start_span)[span_8](end_span)[span_9](start_span)[span_9](end_span).
