@@ -27,7 +27,7 @@ function getAgeBracket(birthdayStr) {
   return '55+';
 }
 
-async function compressImage(file, maxWidth = 1000, quality = 0.72) {
+async function compressImage(file, maxWidth = 600, quality = 0.5) {
   return new Promise((resolve, reject) => {
     const reader = new FileReader();
     reader.onload = (e) => {
@@ -99,6 +99,7 @@ export default function CatsClawDatabase() {
   });
 
   const [errorMsg, setErrorMsg] = useState('');
+  const [storageWarning, setStorageWarning] = useState('');
   const [questionText, setQuestionText] = useState('');
   const [questionAlias, setQuestionAlias] = useState(profile?.alias || 'Anonymous');
   const [questionHoneypot, setQuestionHoneypot] = useState('');
@@ -107,8 +108,11 @@ export default function CatsClawDatabase() {
   useEffect(() => {
     try {
       localStorage.setItem(STORAGE_KEY, JSON.stringify(reports));
+      setStorageWarning('');
     } catch {
-      // Ignore storage quota issues
+      setStorageWarning(
+        'Browser storage is full (often from photos). Remove photos or connect Firestore to save more reports.'
+      );
     }
   }, [reports]);
 
@@ -137,7 +141,8 @@ export default function CatsClawDatabase() {
   const handlePhotoUpload = async (e) => {
     const files = Array.from(e.target.files || []);
     if (!files.length) return;
-    const remaining = 8 - form.photos.length;
+    const remaining = 2 - form.photos.length;
+    if (remaining <= 0) return;
     const selected = files.slice(0, remaining);
     const compressed = await Promise.all(selected.map((f) => compressImage(f)));
     setForm((prev) => ({ ...prev, photos: [...prev.photos, ...compressed] }));
@@ -184,7 +189,11 @@ export default function CatsClawDatabase() {
 
     const savedProfile = { alias: cleanAlias, birthday: birthdayInput };
     setProfile(savedProfile);
-    localStorage.setItem('cats_claw_profile_v1', JSON.stringify(savedProfile));
+    try {
+      localStorage.setItem('cats_claw_profile_v1', JSON.stringify(savedProfile));
+    } catch {
+      // Ignore profile storage errors
+    }
 
     const year = new Date().getFullYear();
     const seq = String(reports.length + 1).padStart(4, '0');
@@ -209,7 +218,11 @@ export default function CatsClawDatabase() {
       questions: [],
     };
 
-    localStorage.setItem('cats_claw_last_report_ts', String(Date.now()));
+    try {
+      localStorage.setItem('cats_claw_last_report_ts', String(Date.now()));
+    } catch {
+      // Ignore cooldown storage errors
+    }
     setReports((prev) => [newReport, ...prev]);
     setShowSubmitModal(false);
     setForm({
@@ -247,7 +260,11 @@ export default function CatsClawDatabase() {
       createdAt: new Date().toISOString().slice(0, 10),
     };
 
-    localStorage.setItem('cats_claw_last_q_ts', String(Date.now()));
+    try {
+      localStorage.setItem('cats_claw_last_q_ts', String(Date.now()));
+    } catch {
+      // Ignore cooldown storage errors
+    }
     setErrorMsg('');
     setReports((prev) =>
       prev.map((r) =>
@@ -288,6 +305,13 @@ export default function CatsClawDatabase() {
             Community-submitted reports are for harm reduction and research only—not medical advice or lab verification.
           </p>
         </div>
+
+        {storageWarning && (
+          <div className="bg-red-50 border border-red-200 rounded-xl p-3 flex items-start gap-2.5 text-xs sm:text-sm text-red-900">
+            <AlertTriangle className="w-4 h-4 mt-0.5 shrink-0 text-red-700" />
+            <p>{storageWarning}</p>
+          </div>
+        )}
 
         {/* Search & Filters */}
         <section className="bg-white border border-slate-200 rounded-xl p-3.5 space-y-3">
@@ -568,7 +592,7 @@ export default function CatsClawDatabase() {
 
               <div>
                 <label className="block text-xs font-semibold text-slate-700 mb-1">
-                  Photos (up to 8, auto-compressed)
+                  Photos (up to 2, auto-compressed)
                 </label>
                 <input
                   type="file"
